@@ -76,6 +76,36 @@
 #define HALO_XIO_LCD_PWR 0x02   // EXIO1: DSI_PWR_EN, the panel's power
 #define HALO_XIO_TP_RST 0x04    // EXIO2: the touch's reset, low — in reset
 #define HALO_XIO_SD_CS 0x80     // EXIO7: the microSD's CS (D3): high
+#elif defined(HALO_BOARD_AMOLED132)
+// Waveshare ESP32-S3-Touch-AMOLED-1.32: CO5300, CST820 and a single ES8311.
+#define HALO_PIN_SD0 12
+#define HALO_PIN_SD1 13
+#define HALO_PIN_SD2 14
+#define HALO_PIN_SD3 15
+#define HALO_PIN_SCLK 11
+#define HALO_PIN_CS 10
+#define HALO_PIN_TE 9
+#define HALO_PIN_RST 8
+#define HALO_PANEL_X 6
+#define HALO_PIN_SDA 47
+#define HALO_PIN_SCL 48
+#define HALO_PIN_TP_INT 6
+#define HALO_PIN_TP_RST 7
+#define HALO_TOUCH_ADDR 0x15
+#define HALO_TOUCH_TURNED 1
+#define HALO_PIN_BOOT 0
+#define HALO_PIN_BAT_ADC 4
+#define HALO_PIN_BAT_EN 18
+#define HALO_BATTERY_ADC 1
+#define HALO_NO_IMU 1
+#define HALO_PIN_MCLK 38
+#define HALO_PIN_BCLK 39
+#define HALO_PIN_DIN 40
+#define HALO_PIN_LRCK 41
+#define HALO_PIN_DOUT 42
+#define HALO_PIN_PA 46
+#define HALO_PIN_AUDIO_EN 16
+#define HALO_MIC_ES8311 1
 #elif defined(HALO_BOARD_AMOLED143C)
 // ESP32-S3-Touch-AMOLED-1.43C (-DHALO_BOARD_AMOLED143C): the 1.75C's panel (CO5300, 466 × 466, mounted the other way
 // up — board.h) and its two codecs (ES8311, ES7210) behind an LDO of their own, the 1.8's touch (CST820, I2C 0x15) —

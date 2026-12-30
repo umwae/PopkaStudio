@@ -5196,8 +5196,18 @@ def load_commands(port, board="amoled175", way=None, sketch=None, out=None):
     cli, out = arduino_cli(), out or os.path.join(ROOT, "build", name + tail)
     os.makedirs(out, exist_ok=True)  # (a short name exists only for a folder that exists)
     out, sketch, lib = no_spaces(out), no_spaces(sketch or SKETCH), no_spaces(os.path.join(ROOT, "lib"))
+    upload = [cli, "upload", "--fqbn", fqbn, "-p", port, "--input-dir", out, sketch]
+    if board == "amoled132":
+        # A USB-JTAG hard reset can leave this board in the ROM downloader.
+        # Keep the installed core's flash addresses and flags, changing only the reset.
+        props = subprocess.check_output([cli, "board", "details", "--fqbn", fqbn, "--show-properties=unexpanded"],
+                                        env=cli_env(), encoding="utf-8")
+        for prop in props.splitlines():
+            if prop.startswith("tools.esptool_py.upload.pattern_args=") and "--after hard-reset" in prop:
+                upload += ["--upload-property", prop.removeprefix("tools.esptool_py.").replace("--after hard-reset", "--after watchdog-reset")]
+                break
     return [[cli, "compile", "--fqbn", fqbn, *build_defines(board, way), *own_partitions(board), "--libraries", lib, "--build-path", out, sketch],
-            [cli, "upload", "--fqbn", fqbn, "-p", port, "--input-dir", out, sketch]]
+            upload]
 
 
 # ---------- Flash: one job at a time, the page polls it ----------

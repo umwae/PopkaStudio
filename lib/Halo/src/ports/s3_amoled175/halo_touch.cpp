@@ -41,7 +41,7 @@
 #include <driver/gpio.h>
 #include <driver/i2c_master.h>
 
-#if defined(HALO_BOARD_AMOLED206) || defined(HALO_BOARD_AMOLED18) || defined(HALO_BOARD_AMOLED143C) || defined(HALO_BOARD_LCD183) || defined(HALO_BOARD_LCD185B)
+#if defined(HALO_BOARD_AMOLED206) || defined(HALO_BOARD_AMOLED18) || (defined(HALO_BOARD_AMOLED132) || defined(HALO_BOARD_AMOLED143C)) || defined(HALO_BOARD_LCD183) || defined(HALO_BOARD_LCD185B)
 #define HT_REG_REPORT 1  // a report in registers 0x02..0x06 (FT3168, CST820, CST816), not the CST9217's
 #endif
 #if defined(HALO_BATTERY_ADC) || defined(HALO_BATTERY_BQ27220)
@@ -168,7 +168,11 @@ static int8_t battery_percent(const HaloBattery &b, uint8_t s2) {  // s2 — the
 // it is). And the number goes one way: on battery only down, on the charger only up, a point a minute (its lift put
 // 96 % on the screen the moment a cable went in); when the charger stops, it is what the voltage says.
 // No battery in the socket: the charger's own output is on the pin, ~4.2 V — "present" all the same
+#ifdef HALO_BOARD_AMOLED132
+#define BAT_FULL_MV 4200
+#else
 #define BAT_FULL_MV 4070
+#endif
 static adc_oneshot_unit_handle_t bat_adc;
 static adc_cali_handle_t bat_cal;
 static adc_channel_t bat_ch;
@@ -188,9 +192,11 @@ static bool bat_begin() {
   adc_cali_curve_fitting_config_t cal = {};
   cal.unit_id = ADC_UNIT_1, cal.chan = bat_ch, cal.atten = ADC_ATTEN_DB_12, cal.bitwidth = ADC_BITWIDTH_12;
   if (adc_cali_create_scheme_curve_fitting(&cal, &bat_cal) != ESP_OK) bat_cal = nullptr;
+#ifdef HALO_PIN_CHG
   gpio_config_t io = {};
   io.pin_bit_mask = 1ull << HALO_PIN_CHG, io.mode = GPIO_MODE_INPUT, io.pull_up_en = GPIO_PULLUP_ENABLE;
   gpio_config(&io);
+#endif
   return true;
 }
 
@@ -222,7 +228,10 @@ static void battery_poll() {
   const float now = 2.0f * sum / n;  // (the divider halves it)
   bat_mv = batt.ok && gap < 10000 && fabsf(now - bat_mv) < 150 ? bat_mv + (now - bat_mv) * 0.03f : now;
   HaloBattery b = {};
-  b.ok = true, b.present = bat_mv > 2500, b.charging = !gpio_get_level((gpio_num_t)HALO_PIN_CHG);
+  b.ok = true, b.present = bat_mv > 2500;
+#ifdef HALO_PIN_CHG
+  b.charging = !gpio_get_level((gpio_num_t)HALO_PIN_CHG);
+#endif
   b.usb = b.charging || usb_serial_jtag_is_connected();
   b.mv = b.present ? (uint16_t)lroundf(bat_mv) : 0;
   static bool was_charging;
@@ -1121,8 +1130,8 @@ bool ht_begin() {
   delay(10);
   gpio_set_level((gpio_num_t)HALO_PIN_TP_RST, 1);
 #endif
-#if defined(HALO_BOARD_AMOLED18) || defined(HALO_BOARD_AMOLED143C) || defined(HALO_BOARD_LCD183) || defined(HALO_BOARD_LCD185B)
-#if defined(HALO_BOARD_AMOLED143C) || defined(HALO_BOARD_LCD183) || defined(HALO_BOARD_LCD185B)  // (its reset was just now: the chip answers ~50 ms
+#if defined(HALO_BOARD_AMOLED18) || (defined(HALO_BOARD_AMOLED132) || defined(HALO_BOARD_AMOLED143C)) || defined(HALO_BOARD_LCD183) || defined(HALO_BOARD_LCD185B)
+#if (defined(HALO_BOARD_AMOLED132) || defined(HALO_BOARD_AMOLED143C)) || defined(HALO_BOARD_LCD183) || defined(HALO_BOARD_LCD185B)  // (its reset was just now: the chip answers ~50 ms
                                                                   // later — asked up to 300 ms)
   bool found = false;
   for (int i = 0; i < 6 && !found; i++) delay(50), found = i2c_master_probe(bus, HALO_TOUCH_ADDR, 50) == ESP_OK;
@@ -1169,7 +1178,9 @@ bool ht_begin() {
   if (i2c_master_probe(bus, 0x55, 50) == ESP_OK) i2c_master_bus_add_device(bus, &dc, &bq);
   const bool bat_ok = bq != nullptr;
 #endif
+#ifndef HALO_MIC_ES8311
   ht_mic_chip_down(true);  // (the ES7210's reset leaves all four channels powered: down till used)
+#endif
 #else
   // Чип питания: прерывания короткого и долгого нажатия PWR (регистр 0x41, биты 3 и 2), старые флаги — сбросить
   dc.device_address = 0x34;
@@ -1323,7 +1334,7 @@ bool ht_begin() {
 #elif defined(HALO_BOARD_AMOLED18)
   LOG("touch: CST820 %s (id 0x%02X, INT mode 0x%02X), PWR button (AXP2101) %s\n", found ? "ok" : "NOT FOUND", tp_id,
       tp_mode, pmu ? "ok" : "NOT FOUND");
-#elif defined(HALO_BOARD_AMOLED143C)
+#elif (defined(HALO_BOARD_AMOLED132) || defined(HALO_BOARD_AMOLED143C))
   LOG("touch: CST820 %s (id 0x%02X, INT mode 0x%02X), battery on an ADC pin %s (no power chip)\n", found ? "ok" : "NOT FOUND",
       tp_id, tp_mode, bat_ok ? "ok" : "NOT READ");
 #elif defined(HALO_BOARD_LCD183)

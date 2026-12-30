@@ -67,7 +67,7 @@
 #define HALO_UPSIDE 1
 #define HALO_PASS_UP 1  // the panel's pass runs up our rows: the bands are numbered in its rows (halo_frame.cpp)
 #endif
-#if defined(HALO_BOARD_AMOLED143C) && !defined(__EMSCRIPTEN__)
+#if (defined(HALO_BOARD_AMOLED132) || defined(HALO_BOARD_AMOLED143C)) && !defined(__EMSCRIPTEN__)
 // The 1.43C's glass is the 1.75C's kind mounted the other way up. Its panel is told to turn the picture (MADCTL:
 // MY | MX — "row / column address increment: decreasing", the CO5300's datasheet; Waveshare's examples do the same), so a
 // band goes out as it was drawn, to our own columns and rows — nothing is turned here, unlike HALO_UPSIDE. But that only
@@ -81,7 +81,7 @@
 // before the pass reaches it, not just begun (halo_frame.cpp fits_ahead)
 #define HALO_BAND_ROWS_BACK 1
 #endif
-#if defined(HALO_BOARD_AMOLED143C)
+#if (defined(HALO_BOARD_AMOLED132) || defined(HALO_BOARD_AMOLED143C))
 // No power chip on the 1.43C: nothing measures USB's or the system's voltage, or a chip's temperature. The firmware's
 // Power and Temperature screens show what the board does know (firmware/PopkaWatch/device.h)
 #define HALO_NO_POWER_CHIP 1

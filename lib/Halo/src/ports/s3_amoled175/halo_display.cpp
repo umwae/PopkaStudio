@@ -556,6 +556,11 @@ static void panel_cmd(uint8_t cmd, int data = -1) {
 }
 
 bool hd_begin(uint32_t hz, int buffers, uint8_t brightness) {
+#ifdef HALO_PIN_BAT_EN
+  // Keep the 1.32 powered after the user releases the power key.
+  gpio_set_level((gpio_num_t)HALO_PIN_BAT_EN, 1);
+  gpio_set_direction((gpio_num_t)HALO_PIN_BAT_EN, GPIO_MODE_OUTPUT);
+#endif
   // Падение во сне оставляет выводы тача и датчика движения «будить по уровню» с включённым прерыванием — перезагрузка
   // это сохраняет, и первое же прерывание (здесь ставится их служба) зацикливалось: второе падение подряд и безопасный
   // режим с чёрным экраном (halo_power.cpp). Сначала — сбросить
